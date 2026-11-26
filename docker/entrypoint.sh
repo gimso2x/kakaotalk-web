@@ -44,7 +44,24 @@ else
       /etc/tint2/tint2rc > /tmp/tint2-no-browser.rc
   tint2 -c /tmp/tint2-no-browser.rc >/tmp/tint2.log 2>&1 &
 fi
-/usr/local/bin/run-kakao >/tmp/run-kakao.log 2>&1 &
+
+# WSL2 starts with the VM clock briefly wrong (journal: "Clock change detected"
+# ~17s after docker) and the DNS relay coming up around the same time. KakaoTalk
+# launched in that window fails TLS certificate checks and sits on a login-error
+# screen until the container is restarted by hand. Probe outbound HTTPS first:
+# a successful TLS handshake proves DNS, the route and the clock are all sane.
+(
+  for i in $(seq 1 60); do
+    if wget -q --spider --timeout=5 --tries=1 https://logins.kakao.com 2>/dev/null \
+       || wget -q --spider --timeout=5 --tries=1 https://www.google.com/generate_204 2>/dev/null; then
+      echo "entrypoint: network/clock probe ok (round $i)"
+      exec /usr/local/bin/run-kakao
+    fi
+    sleep 3
+  done
+  echo "entrypoint: network/clock probe still failing after 180s; starting KakaoTalk anyway"
+  exec /usr/local/bin/run-kakao
+) >/tmp/run-kakao.log 2>&1 &
 
 # voxl streams $DISPLAY as H.264 over a WebSocket. Login uses VOXL_PASSWORD
 # (from .env); without it voxl makes one up and prints the sign-in link to the log.

@@ -13,6 +13,12 @@ services:
       - kakao-wine-data:/data
       - ${KAKAO_SHARE_DIR:-/mnt/c/Users/$USER/Desktop/kakao-share}:/share
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -x voxl >/dev/null && pgrep -f KakaoTalk.exe >/dev/null"]
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
     environment:
       WINEPREFIX: /data/wineprefix
       LANG: ko_KR.UTF-8
