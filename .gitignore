@@ -2,3 +2,6 @@
 .tmp-uploads
 node_modules/
 .gjc/
+__pycache__/
+*.pyc
+.harness/
